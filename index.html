@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Kanban Board</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: white;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .subtitle {
+            font-size: 1.3rem;
+            opacity: 0.9;
+            max-width: 700px;
+            margin: 0 auto;
+            line-height: 1.5;
+        }
+
+        .kanban-board {
+            display: flex;
+            gap: 25px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .column {
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            width: 320px;
+            min-height: 600px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.25);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s;
+        }
+
+        .column:hover {
+            transform: translateY(-5px);
+        }
+
+        .column-header {
+            padding: 18px;
+            margin: -20px -20px 20px;
+            border-radius: 12px 12px 0 0;
+            color: white;
+            font-weight: bold;
+            text-align: center;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .todo .column-header {
+            background: linear-gradient(to right, #ff6b6b, #ff8e8e);
+        }
+
+        .in-progress .column-header {
+            background: linear-gradient(to right, #4ecdc4, #6deae0);
+        }
+
+        .done .column-header {
+            background: linear-gradient(to right, #1dd1a1, #3de0b6);
+        }
+
+        .tasks {
+            flex-grow: 1;
+            min-height: 100px;
+            padding: 5px;
+        }
+
+        .task {
+            background: white;
+            padding: 18px;
+            margin-bottom: 15px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            cursor: move;
+            transition: transform 0.3s, box-shadow 0.3s;
+            border-left: 5px solid #6a11cb;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .task::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background: linear-gradient(to right, #6a11cb, #2575fc);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .task:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .task:hover::after {
+            opacity: 1;
+        }
+
+        .task-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #2d3436;
+            font-size: 1.1rem;
+        }
+
+        .task-description {
+            font-size: 0.95rem;
+            color: #636e72;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .task-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            color: #7f8c8d;
+        }
+
+        .task-priority {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+
+        .priority-high {
+            background-color: #ff7979;
+            color: white;
+        }
+
+        .priority-medium {
+            background-color: #f6e58d;
+            color: #2d3436;
+        }
+
+        .priority-low {
+            background-color: #badc58;
+            color: #2d3436;
+        }
+
+        .add-task {
+            background: linear-gradient(to right, #6a11cb, #2575fc);
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-weight: bold;
+            transition: all 0.3s;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .add-task:hover {
+            background: linear-gradient(to right, #580bc1, #1c67f5);
+            box-shadow: 0 5px 15px rgba(38, 117, 252, 0.4);
+        }
+
+        .dragging {
+            opacity: 0.8;
+            transform: rotate(5deg);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2) !important;
+        }
+
+        .task-form {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+            margin: 40px auto;
+            max-width: 550px;
+            display: none;
+            animation: fadeIn 0.4s ease-out;
+            position: relative;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .task-form h2 {
+            margin-bottom: 25px;
+            color: #6a11cb;
+            text-align: center;
+            font-size: 1.8rem;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #2d3436;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            border-color: #6a11cb;
+            outline: none;
+        }
+
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .form-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 25px;
+            gap: 15px;
+        }
+
+        .form-buttons button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-save {
+            background: linear-gradient(to right, #6a11cb, #2575fc);
+            color: white;
+        }
+
+        .btn-save:hover {
+            background: linear-gradient(to right, #580bc1, #1c67f5);
+            box-shadow: 0 5px 15px rgba(38, 117, 252, 0.4);
+        }
+
+        .btn-cancel {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-cancel:hover {
+            background: #c0392b;
+            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.4);
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #7f8c8d;
+            font-style: italic;
+            padding: 30px 20px;
+            background: rgba(236, 240, 241, 0.5);
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+
+        .close-form {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #7f8c8d;
+            transition: color 0.3s;
+        }
+
+        .close-form:hover {
+            color: #e74c3c;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 8px;
+            background: white;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transform: translateX(150%);
+            transition: transform 0.4s;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification i {
+            font-size: 1.2rem;
+        }
+
+        .notification.success {
+            border-left: 4px solid #1dd1a1;
+        }
+
+        .notification.success i {
+            color: #1dd1a1;
+        }
+
+        .notification.error {
+            border-left: 4px solid #e74c3c;
+        }
+
+        .notification.error i {
+            color: #e74c3c;
+        }
+
+        @media (max-width: 768px) {
+            .kanban-board {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .column {
+                width: 100%;
+                max-width: 450px;
+            }
+            
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .subtitle {
+                font-size: 1.1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-tasks"></i> Kanban Board</h1>
+            <p class="subtitle">Drag & drop tasks between columns. Everything is automatically saved to your browser's localStorage!</p>
+        </header>
+
+        <div class="kanban-board">
+            <div class="column todo">
+                <div class="column-header"><i class="fas fa-clipboard-list"></i> To Do</div>
+                <div class="tasks" id="todo-tasks">
+                    <!-- Tasks will be added here dynamically -->
+                </div>
+                <button class="add-task" onclick="openTaskForm('todo')">
+                    <i class="fas fa-plus"></i> Add Task
+                </button>
+            </div>
+
+            <div class="column in-progress">
+                <div class="column-header"><i class="fas fa-cogs"></i> In Progress</div>
+                <div class="tasks" id="in-progress-tasks">
+                    <!-- Tasks will be added here dynamically -->
+                </div>
+                <button class="add-task" onclick="openTaskForm('in-progress')">
+                    <i class="fas fa-plus"></i> Add Task
+                </button>
+            </div>
+
+            <div class="column done">
+                <div class="column-header"><i class="fas fa-check-circle"></i> Done</div>
+                <div class="tasks" id="done-tasks">
+                    <!-- Tasks will be added here dynamically -->
+                </div>
+                <button class="add-task" onclick="openTaskForm('done')">
+                    <i class="fas fa-plus"></i> Add Task
+                </button>
+            </div>
+        </div>
+
+        <!-- Task Form (initially hidden) -->
+        <div class="task-form" id="task-form">
+            <button class="close-form" onclick="closeTaskForm()">
+                <i class="fas fa-times"></i>
+            </button>
+            <h2>Add New Task</h2>
+            <div class="form-group">
+                <label for="task-title">Title *</label>
+                <input type="text" id="task-title" required placeholder="Enter task title">
+            </div>
+            <div class="form-group">
+                <label for="task-description">Description</label>
+                <textarea id="task-description" placeholder="Enter task description"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="task-priority">Priority</label>
+                <select id="task-priority">
+                    <option value="high">High</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="low">Low</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="task-due-date">Due Date</label>
+                <input type="date" id="task-due-date">
+            </div>
+            <input type="hidden" id="task-status">
+            <div class="form-buttons">
+                <button class="btn-cancel" onclick="closeTaskForm()">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button class="btn-save" onclick="addTask()">
+                    <i class="fas fa-save"></i> Save Task
+                </button>
+            </div>
+        </div>
+
+        <!-- Notification -->
+        <div class="notification" id="notification">
+            <i class="fas fa-check-circle"></i>
+            <span id="notification-text"></span>
+        </div>
+    </div>
+
+    <script>
+        // Initialize tasks from localStorage or with default tasks
+        let tasks = JSON.parse(localStorage.getItem('kanbanTasks')) || [
+            {
+                id: '1',
+                title: 'Design Homepage',
+                description: 'Create wireframes and mockups for the homepage',
+                priority: 'high',
+                dueDate: '2023-12-15',
+                status: 'todo'
+            },
+            {
+                id: '2',
+                title: 'Implement API',
+                description: 'Develop backend API endpoints for user management',
+                priority: 'medium',
+                dueDate: '2023-12-20',
+                status: 'in-progress'
+            },
+            {
+                id: '3',
+                title: 'Write Documentation',
+                description: 'Document the code and create user guides',
+                priority: 'low',
+                dueDate: '2023-12-30',
+                status: 'todo'
+            },
+            {
+                id: '4',
+                title: 'Testing',
+                description: 'Perform unit and integration testing',
+                priority: 'high',
+                dueDate: '2023-12-25',
+                status: 'done'
+            }
+        ];
+
+        // Save tasks to localStorage
+        function saveTasks() {
+            localStorage.setItem('kanbanTasks', JSON.stringify(tasks));
+        }
+
+        // Show notification
+        function showNotification(message, isSuccess = true) {
+            const notification = document.getElementById('notification');
+            const notificationText = document.getElementById('notification-text');
+            
+            notificationText.textContent = message;
+            notification.className = isSuccess ? 'notification success' : 'notification error';
+            notification.querySelector('i').className = isSuccess ? 'fas fa-check-circle' : 'fas fa-exclamation-circle';
+            
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Render all tasks on the board
+        function renderTasks() {
+            // Clear all columns
+            document.getElementById('todo-tasks').innerHTML = '';
+            document.getElementById('in-progress-tasks').innerHTML = '';
+            document.getElementById('done-tasks').innerHTML = '';
+
+            // Check if there are any tasks
+            if (tasks.length === 0) {
+                const emptyMessage = '<div class="empty-message">No tasks yet. Add a task to get started!</div>';
+                document.getElementById('todo-tasks').innerHTML = emptyMessage;
+                return;
+            }
+
+            // Render tasks in their respective columns
+            tasks.forEach(task => {
+                const taskElement = createTaskElement(task);
+                document.getElementById(`${task.status}-tasks`).appendChild(taskElement);
+            });
+
+            // Add empty message if a column has no tasks
+            ['todo', 'in-progress', 'done'].forEach(status => {
+                const column = document.getElementById(`${status}-tasks`);
+                if (column.children.length === 0) {
+                    column.innerHTML = '<div class="empty-message">No tasks in this column</div>';
+                }
+            });
+        }
+
+        // Create a DOM element for a task
+        function createTaskElement(task) {
+            const taskEl = document.createElement('div');
+            taskEl.className = 'task';
+            taskEl.draggable = true;
+            taskEl.dataset.id = task.id;
+
+            // Format the due date for display
+            const dueDate = task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'No due date';
+
+            taskEl.innerHTML = `
+                <div class="task-title">${task.title}</div>
+                <div class="task-description">${task.description}</div>
+                <div class="task-footer">
+                    <span class="task-priority priority-${task.priority}">${task.priority}</span>
+                    <span>${dueDate}</span>
+                </div>
+            `;
+
+            // Add drag event listeners
+            taskEl.addEventListener('dragstart', dragStart);
+            taskEl.addEventListener('dragend', dragEnd);
+
+            return taskEl;
+        }
+
+        // Drag and drop functions
+        function dragStart(e) {
+            e.dataTransfer.setData('text/plain', e.target.dataset.id);
+            setTimeout(() => {
+                e.target.classList.add('dragging');
+            }, 0);
+        }
+
+        function dragEnd(e) {
+            e.target.classList.remove('dragging');
+        }
+
+        // Initialize drag and drop for columns
+        function initDragAndDrop() {
+            const columns = document.querySelectorAll('.tasks');
+            
+            columns.forEach(column => {
+                column.addEventListener('dragover', e => {
+                    e.preventDefault();
+                    const draggable = document.querySelector('.dragging');
+                    if (draggable) {
+                        const afterElement = getDragAfterElement(column, e.clientY);
+                        if (afterElement) {
+                            column.insertBefore(draggable, afterElement);
+                        } else {
+                            column.appendChild(draggable);
+                        }
+                    }
+                });
+
+                column.addEventListener('drop', e => {
+                    e.preventDefault();
+                    const id = e.dataTransfer.getData('text/plain');
+                    const draggable = document.querySelector(`[data-id="${id}"]`);
+                    
+                    if (draggable) {
+                        // Update task status based on the column
+                        const status = column.id.replace('-tasks', '');
+                        const task = tasks.find(t => t.id === id);
+                        if (task) {
+                            task.status = status;
+                            saveTasks();
+                            showNotification(`Task moved to ${status.replace('-', ' ')}`);
+                        }
+                    }
+                });
+            });
+        }
+
+        // Helper function for drag and drop positioning
+        function getDragAfterElement(container, y) {
+            const draggableElements = [...container.querySelectorAll('.task:not(.dragging)')];
+            
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+                
+                if (offset < 0 && offset > closest.offset) {
+                    return { offset: offset, element: child };
+                } else {
+                    return closest;
+                }
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        }
+
+        // Task form functions
+        function openTaskForm(status) {
+            document.getElementById('task-form').style.display = 'block';
+            document.getElementById('task-status').value = status;
+            // Set today's date as default for due date
+            const today = new Date().toISOString().substr(0, 10);
+            document.getElementById('task-due-date').value = today;
+        }
+
+        function closeTaskForm() {
+            document.getElementById('task-form').style.display = 'none';
+            document.getElementById('task-title').value = '';
+            document.getElementById('task-description').value = '';
+            document.getElementById('task-priority').value = 'medium';
+            document.getElementById('task-due-date').value = '';
+        }
+
+        function addTask() {
+            const title = document.getElementById('task-title').value;
+            const description = document.getElementById('task-description').value;
+            const priority = document.getElementById('task-priority').value;
+            const dueDate = document.getElementById('task-due-date').value;
+            const status = document.getElementById('task-status').value;
+
+            if (!title) {
+                showNotification('Please enter a task title', false);
+                return;
+            }
+
+            const newTask = {
+                id: Date.now().toString(),
+                title,
+                description,
+                priority,
+                dueDate,
+                status
+            };
+
+            tasks.push(newTask);
+            saveTasks();
+            renderTasks();
+            closeTaskForm();
+            showNotification('Task added successfully!');
+        }
+
+        // Initialize the application
+        function init() {
+            renderTasks();
+            initDragAndDrop();
+            
+            // Set today's date as the default for the due date field
+            const today = new Date().toISOString().substr(0, 10);
+            document.getElementById('task-due-date').value = today;
+        }
+
+        // Run initialization when the page loads
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
